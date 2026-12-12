@@ -1,20 +1,38 @@
 # frozen_string_literal: true
 
+require 'fileutils'
 require 'json'
 require 'open3'
 require 'stringio'
+require 'tmpdir'
 
 # RubyEvaluator
 class RubyEvaluator
   NOTIFY_EXIT_CODE = 101
   NOTIFY_RETRYABLE_EXIT_CODE = 102
 
+  # The only runner variables a step receives. Anything else in the runner
+  # environment (credentials, service configuration) must not reach step code;
+  # per-step credentials are passed as ACCOUNT on stdin.
+  STEP_ENV_KEYS = %w[PATH GEM_HOME GEM_PATH LANG LC_ALL TZ].freeze
+
   def initialize(event)
     @event = event
   end
 
   def evaluate
-    stdin, stdout, stderr, wait_thr = Open3.popen3(*command)
+    step_dir = Dir.mktmpdir('step-')
+    run_step(step_dir)
+  ensure
+    FileUtils.rm_rf(step_dir) if step_dir
+  end
+
+  private
+
+  def run_step(step_dir)
+    stdin, stdout, stderr, wait_thr = Open3.popen3(
+      step_env(step_dir), *command, unsetenv_others: true, chdir: step_dir
+    )
 
     stdin.write(stdin_content)
     stdin.close
@@ -33,7 +51,9 @@ class RubyEvaluator
     }
   end
 
-  private
+  def step_env(step_dir)
+    ENV.to_h.slice(*STEP_ENV_KEYS).merge('HOME' => step_dir, 'TMPDIR' => step_dir)
+  end
 
   def special_exit_code(exit_code, stderr_content)
     return exit_code unless exit_code == 1

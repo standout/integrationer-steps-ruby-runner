@@ -53,5 +53,5 @@ RUN gem install \
 
 ENV HOME=/tmp/app-tmp
 ENV TMPDIR=/tmp/app-tmp
-ENV GEM_HOME=/tmp/gem-home
-ENV GEM_PATH=/tmp/gem-home:/usr/local/bundle:/usr/local/lib/ruby/gems/2.7.0
+ENV GEM_HOME=/usr/local/bundle
+ENV GEM_PATH=/usr/local/bundle:/usr/local/lib/ruby/gems/2.7.0

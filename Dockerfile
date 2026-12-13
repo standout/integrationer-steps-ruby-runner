@@ -14,12 +14,12 @@ RUN addgroup -g $GID $GROUP && \
     adduser \
     --disabled-password \
     --gecos "" \
-    --home "$(pwd)" \
-    --ingroup "$USER" \
+    --home "/home/$USER" \
+    --no-create-home \
+    --ingroup "$GROUP" \
     --uid "$UID" \
-    "$USER"
-
-USER $USER
+    "$USER" && \
+    mkdir -p "/home/$USER"
 
 COPY config/gemrc /etc/gemrc
 COPY config/gemrc /usr/local/etc/gemrc
@@ -49,7 +49,17 @@ RUN gem install \
   'google-cloud-bigquery:1.51.1' \
   'moss_generator' \
   'pry-byebug' \
-  --no-doc
+  --no-doc && \
+  chmod 0755 /usr/local/bundle
+
+# Step code runs as $USER; it must not own or be able to write anything it
+# could use to replace code a later step runs.
+RUN test "$(stat -c '%u:%g %a' /)" = "0:0 755" && \
+    test -z "$(find / -xdev \
+      \( -path /proc -o -path /sys -o -path /dev -o -path /tmp -o -path /var/tmp \) -prune -o \
+      \( -user "$UID" -o -group "$GID" -o \( -perm -0002 ! -type l \) \) -print)"
+
+USER $USER
 
 ENV HOME=/tmp/app-tmp
 ENV TMPDIR=/tmp/app-tmp

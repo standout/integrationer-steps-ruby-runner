@@ -2,6 +2,7 @@
 
 require 'json'
 require 'open3'
+require 'rbconfig'
 require 'stringio'
 
 # RubyEvaluator
@@ -52,7 +53,7 @@ class RubyEvaluator
   end
 
   def command
-    ['ruby', '-W0', '-r/home/runner/runner.rb', '-e', 'eval(RUNNER_CODE)']
+    [RbConfig.ruby, '-W0', '-r/home/runner/runner.rb', '-e', 'eval(RUNNER_CODE)']
   end
 end
 

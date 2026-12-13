@@ -4,13 +4,21 @@ env:
 on:
   release:
     types: [published]
+permissions:
+  contents: read
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v1
+      # Pinned to a full commit SHA: a tag can be moved to code that runs before the registry login.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
       - name: Login to docker repository
-        run: echo ${{ secrets.GH_PACKAGES_TOKEN }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+        env:
+          GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
+          REGISTRY_USER: ${{ github.actor }}
+        run: printf '%s' "$GH_PACKAGES_TOKEN" | docker login ghcr.io -u "$REGISTRY_USER" --password-stdin
       - name: Build docker image
         run: |
           docker pull ghcr.io/standout/integrationer-steps-ruby-runner:latest

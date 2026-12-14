@@ -25,15 +25,25 @@ class RubyEvaluator
     stderr_content = stderr.read
     stderr.close
 
-    exit_code = wait_thr.value.exitstatus.to_i
+    status = wait_thr.value
+    exit_code = exit_code_for(status)
 
     {
-      data: exit_code == 1 ? stderr_content : stdout_content,
+      data: exit_code == 1 || status.signaled? ? stderr_content : stdout_content,
       exit_code: special_exit_code(exit_code, stderr_content)
     }
   end
 
   private
+
+  # A child killed by a signal (e.g. SIGKILL from the OOM killer) has no exit
+  # status; it must never be reported as a successful exit code 0.
+  def exit_code_for(status)
+    return 128 + status.termsig if status.signaled?
+    return status.exitstatus if status.exited?
+
+    1
+  end
 
   def special_exit_code(exit_code, stderr_content)
     return exit_code unless exit_code == 1
